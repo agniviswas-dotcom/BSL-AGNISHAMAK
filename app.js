@@ -883,7 +883,9 @@ function importBackupJSON(ev) {
 
 // ---------------- BOOTSTRAP ----------------
 window.addEventListener('DOMContentLoaded', () => {
-  loadAuth(); loadDB();
+  loadAuth();
+  loadDB();
+  if (typeof renderAll === 'function') renderAll();
   const le = document.getElementById('loginEmail'); if (le) le.value = AUTH.email || DEFAULT_EMAIL;
   const lc = document.getElementById('loginCloudUrl'); if (lc && AUTH.cloudUrl) lc.value = AUTH.cloudUrl;
   const cd = document.getElementById('sCheckDate'); if (cd) { cd.value = todayISO(); updateNextDueFromCheck(); }
@@ -891,6 +893,7 @@ window.addEventListener('DOMContentLoaded', () => {
     document.getElementById('loginScreen')?.classList.add('hidden');
     openPinScreen();
   }
+});
   window.addEventListener('keydown', e => {
     const ps = document.getElementById('pinScreen');
     if (!ps || ps.classList.contains('hidden')) return;
