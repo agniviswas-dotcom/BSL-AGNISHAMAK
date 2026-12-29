@@ -1042,14 +1042,22 @@ window.addEventListener('DOMContentLoaded', () => {
     finally { if (timer) clearTimeout(timer); }
   }
   function applyIdentityUI(user) {
-    if (!user) user = getSession();
-    user = normalizeUser(user) || getSession();
+    var rawUser = user || (typeof getSession === 'function' ? getSession() : null) || {};
+var normalized = typeof normalizeUser === 'function' ? normalizeUser(rawUser) : rawUser;
+user = (normalized && typeof normalized === 'object') ? normalized : rawUser;
+user = {
+  id: user.id || '',
+  name: user.name || 'User',
+  role: user.role || 'USER',
+  pin: user.pin || ''
+};
     var isAdmin = (user.role === 'ADMIN');
 
     safeSet(SESSION_KEY, JSON.stringify({ id: user.id, name: user.name, role: user.role }));
     safeSet(DEV_KEY, JSON.stringify({ enrolled: true, email: REQ_EMAIL, pin: user.pin, userId: user.id }));
-    if (!window.AUTH) window.AUTH = {};
-    AUTH.loggedIn = true; AUTH.email = REQ_EMAIL; AUTH.pin = user.pin; AUTH.cloudUrl = getCloudUrl();
+    if (!window.AUTH || typeof window.AUTH !== 'object') window.AUTH = {};
+var AUTH = window.AUTH;
+AUTH.loggedIn = true;
     if (typeof saveAuth === 'function') saveAuth();
 
     var cb = document.getElementById('sCheckedBy'); if (cb) cb.value = user.name;
