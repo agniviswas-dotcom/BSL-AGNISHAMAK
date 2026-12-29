@@ -144,15 +144,26 @@ function changePinPrompt() {
 // ---------------- STORAGE ----------------
 function loadDB() {
   try {
-    const raw = localStorage.getItem(STORAGE_DB_KEY);
+    const raw = localStorage.getItem('bsl_ext_db_v2') || localStorage.getItem(STORAGE_DB_KEY);
     if (raw) {
       const p = JSON.parse(raw);
-      if (Array.isArray(p) && p.length) EXT_DB = p;
+      if (Array.isArray(p) && p.length) {
+        EXT_DB = p;
+        window.EXT_DB = EXT_DB;
+      }
     }
-  } catch {}
+  } catch (e) {
+    console.warn('loadDB parse error:', e);
+  }
   if (!EXT_DB.length && Array.isArray(window.INITIAL_EXT_DATA)) {
     EXT_DB = window.INITIAL_EXT_DATA.map(r => r.slice());
+    window.EXT_DB = EXT_DB;
   }
+  try {
+    const lg = localStorage.getItem(STORAGE_LOGS_KEY);
+    if (lg) CHECK_LOGS = JSON.parse(lg) || {};
+  } catch { CHECK_LOGS = {}; }
+}
   try {
     const lg = localStorage.getItem(STORAGE_LOGS_KEY);
     if (lg) CHECK_LOGS = JSON.parse(lg) || {};
