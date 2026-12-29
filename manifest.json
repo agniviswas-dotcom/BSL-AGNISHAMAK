@@ -1,0 +1,86 @@
+{
+  "id": "com.cisf.bsl.agnishamak.v15",
+  "name": "BSL AGNISHAMAK",
+  "short_name": "BSL AGNISHAMAK",
+  "description": "CISF Fire Wing, BSL Bokaro \u2014 Fire Extinguisher Inspection, Offline Sync & Register Suite",
+  "lang": "en-IN",
+  "dir": "ltr",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui",
+    "browser"
+  ],
+  "orientation": "portrait-primary",
+  "background_color": "#0F172A",
+  "theme_color": "#991B1B",
+  "categories": [
+    "utilities",
+    "productivity",
+    "safety"
+  ],
+  "prefer_related_applications": false,
+  "related_applications": [
+    {
+      "platform": "play",
+      "url": "https://play.google.com/store/apps/details?id=com.cisf.bsl.agnishamak.v15",
+      "id": "com.cisf.bsl.agnishamak.v15"
+    }
+  ],
+  "iarc_rating_id": "e84b072d-71b3-4d3e-8683-1d21f8e7b14a",
+  "launch_handler": {
+    "client_mode": [
+      "focus-existing",
+      "auto"
+    ]
+  },
+  "shortcuts": [
+    {
+      "name": "Photo Check",
+      "short_name": "Scan",
+      "description": "Scan or check fire extinguisher",
+      "url": "./index.html?view=scan",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Master Register",
+      "short_name": "Master",
+      "url": "./index.html?view=list",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

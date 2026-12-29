@@ -1,0 +1,11 @@
+{
+  "appId": "com.cisf.bsl.agnishamak.v15",
+  "appName": "BSL AGNISHAMAK",
+  "webDir": ".",
+  "bundledWebRuntime": false,
+  "versionName": "15.0.0",
+  "versionCode": 1500,
+  "android": {
+    "allowMixedContent": true
+  }
+}
