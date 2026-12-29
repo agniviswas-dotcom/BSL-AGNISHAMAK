@@ -901,7 +901,6 @@ window.addEventListener('DOMContentLoaded', () => {
     else if (e.key === 'Backspace') pinBack();
     else if (e.key === 'Escape') pinClear();
   });
-});
 
 // === v13.0 ADMIN-ONLY CLOUD URL + STRICT RBAC + OFFLINE OUTBOX + 1-MIN AUTO SYNC ===
 (function() {
