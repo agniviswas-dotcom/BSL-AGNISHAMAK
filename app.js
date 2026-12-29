@@ -164,12 +164,7 @@ function loadDB() {
     if (lg) CHECK_LOGS = JSON.parse(lg) || {};
   } catch { CHECK_LOGS = {}; }
 }
-  try {
-    const lg = localStorage.getItem(STORAGE_LOGS_KEY);
-    if (lg) CHECK_LOGS = JSON.parse(lg) || {};
-  } catch { CHECK_LOGS = {}; }
-}
-function saveDB(triggerCloud = true) {
+  function saveDB(triggerCloud = true) {
   try {
     localStorage.setItem(STORAGE_DB_KEY, JSON.stringify(EXT_DB));
     localStorage.setItem(STORAGE_LOGS_KEY, JSON.stringify(CHECK_LOGS));
