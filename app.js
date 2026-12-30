@@ -1873,7 +1873,7 @@ window.syncDeletedExtinguisherState = syncDeletedExtinguisherState;
     } catch (e) {}
     finally { pullInFlight = false; }
   };
-
+}
   (function() {
     const RTDB_BASE = (
       (typeof window !== 'undefined' && window.RTDB_BASE_URL) ||
