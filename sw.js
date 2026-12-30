@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bsl-agnishamak-v39';
+const CACHE_NAME = 'bsl-agnishamak-v40';
 const ASSETS = [
   './',
   './index.html',
