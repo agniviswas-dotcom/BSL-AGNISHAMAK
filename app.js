@@ -228,13 +228,17 @@ function getFirebaseBaseUrl() {
 }
 
 function getLocalUsersRegistry() {
-  try {
-    const raw = localStorage.getItem('bsl_users_v1');
-    const parsed = raw ? JSON.parse(raw) : [];
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
+  const keys = ['bsl_users_v1', 'bsl_ext_users_v1', 'BSL_USERS', 'users'];
+  for (const k of keys) {
+    try {
+      const raw = localStorage.getItem(k);
+      if (!raw) continue;
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length) return parsed;
+      if (parsed && Array.isArray(parsed.users) && parsed.users.length) return parsed.users;
+    } catch {}
   }
+  return [];
 }
 
 function saveLocalUsersRegistry(usersList) {
@@ -348,7 +352,6 @@ function saveCloudUrlAndSync() {
   AUTH.cloudUrl = (document.getElementById('settingsCloudUrl')?.value || '').trim();
   saveAuth(); syncToCloud(true);
 }
-
 // ---------------- NAVIGATION ----------------
 function showView(v) {
   activeView = v;
