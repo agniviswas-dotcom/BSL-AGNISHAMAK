@@ -1882,8 +1882,9 @@ window.syncDeletedExtinguisherState = syncDeletedExtinguisherState;
 
   function findRowIndex(extNo) {
     const target = String(extNo || '').trim();
-    if (!target || !Array.isArray(window.EXT_DB)) return -1;
-    return window.EXT_DB.findIndex(r => Array.isArray(r) && String(r[1] || '').trim() === target);
+    const db = Array.isArray(window.EXT_DB) ? window.EXT_DB : (typeof EXT_DB !== 'undefined' ? EXT_DB : null);
+    if (!target || !Array.isArray(db)) return -1;
+    return db.findIndex(r => Array.isArray(r) && String(r[1] || '').trim() === target);
   }
 
   function getLogsRef() {
