@@ -535,15 +535,26 @@ function deleteCheckDateEntry(num, recId, idx) {
   r[7] = uniqueDates[2] || '';
   r[8] = uniqueDates[3] || '';
 
-  // 3) Persist, sync, refresh views & modal
+ // 3) Persist, sync, refresh views & modal
+  const extRowIdx = Array.isArray(window.EXT_DB)
+    ? window.EXT_DB.findIndex(row => Array.isArray(row) && String(row[1] || '').trim() === String(key).trim())
+    : -1;
+
+  try {
+    localStorage.setItem('bsl_ext_logs_v2', JSON.stringify(CHECK_LOGS || {}));
+  } catch (e) {}
+
   if (typeof saveDB === 'function') saveDB(false);
   if (typeof renderAll === 'function') renderAll();
   openDetailModal(recId);
+
+  if (typeof window.syncDeletedExtinguisherState === 'function') {
+    window.syncDeletedExtinguisherState(String(key), extRowIdx);
+  }
   if (typeof window.syncToCloud === 'function' && navigator.onLine) window.syncToCloud(false);
   toast(`${target.date} entry deleted for #${key}`);
 }
 window.deleteCheckDateEntry = deleteCheckDateEntry;
-
 function openDetailModal(id) {
   const r = EXT_DB.find(x => x[0] === id);
   if (!r) return;
@@ -1753,3 +1764,31 @@ AUTH.loggedIn = true;
     }).catch(function() {});
   }
 })();
+async function syncDeletedExtinguisherState(extNo, rowIndex) {
+  const rtdbBase = (
+    (typeof window !== 'undefined' && window.RTDB_BASE_URL) ||
+    'https://bsl-agnishamak-default-rtdb.firebaseio.com'
+  ).replace(/\/+$/, '');
+
+  const logsStore = JSON.parse(localStorage.getItem('bsl_ext_logs_v2') || '{}');
+  const activeLogs = (typeof CHECK_LOGS !== 'undefined' && CHECK_LOGS) ? CHECK_LOGS : logsStore;
+  const patch = { updatedAt: new Date().toISOString() };
+
+  const idx = (typeof rowIndex === 'number' && rowIndex >= 0)
+    ? rowIndex
+    : (Array.isArray(window.EXT_DB)
+        ? window.EXT_DB.findIndex(r => Array.isArray(r) && String(r[1] || '').trim() === String(extNo).trim())
+        : -1);
+
+  if (Array.isArray(window.EXT_DB) && idx >= 0 && window.EXT_DB[idx]) {
+    patch[`data/${idx}`] = window.EXT_DB[idx];
+  }
+  patch[`logs/${String(extNo)}`] = activeLogs[String(extNo)] || [];
+
+  await fetch(`${rtdbBase}/extinguisher.json`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(patch)
+  }).catch(() => {});
+}
+window.syncDeletedExtinguisherState = syncDeletedExtinguisherState;
