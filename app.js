@@ -88,29 +88,92 @@ function loadAuth() {
   if (!AUTH) AUTH = { loggedIn: false, email: DEFAULT_EMAIL, pin: DEFAULT_PIN, cloudUrl: '' };
 }
 function saveAuth() { try { localStorage.setItem(STORAGE_AUTH_KEY, JSON.stringify(AUTH)); } catch (e) {} }
+
 async function handleLogin() {
-  const em = (document.getElementById('loginEmail')?.value || '').trim().toLowerCase();
-  const uid = (document.getElementById('loginUserId')?.value || document.getElementById('loginUniqueId')?.value || '').trim();
+  const rawEmailOrId = (document.getElementById('loginEmail')?.value || '').trim();
+  const rawUid = (
+    document.getElementById('loginUserId')?.value ||
+    document.getElementById('loginUniqueId')?.value ||
+    ''
+  ).trim();
   const cu = (document.getElementById('loginCloudUrl')?.value || '').trim();
   const err = document.getElementById('loginErr');
 
-  if (!em) {
+  let em = rawEmailOrId.toLowerCase();
+  let uid = rawUid;
+
+  // Agar user ne email box me digits (User ID) daal diya aur userId box khaali hai
+  if (!uid && /^\d+$/.test(rawEmailOrId)) {
+    uid = rawEmailOrId;
+    em = String(DEFAULT_EMAIL || 'firewingbsl@gmail.com').toLowerCase();
+  }
+
+  if (!uid && !em) {
     if (err) err.textContent = 'User ID enter karein!';
     return;
   }
 
   if (cu) AUTH.cloudUrl = cu;
-  const users = await fetchUsersFromCloud();
 
-  // Admin shared login bypass (agar pehle se configured ho) + cloud/local registry match
+  const rawUsers = await fetchUsersFromCloud();
+  const users = Array.isArray(rawUsers)
+    ? rawUsers
+    : Array.isArray(rawUsers?.users)
+      ? rawUsers.users
+      : rawUsers && typeof rawUsers === 'object'
+        ? Object.values(rawUsers)
+        : [];
+
   const matchedUser = users.find(u => {
-  if (!u || typeof u !== 'object') return false;
-  const uEmail = String(u.email || '').trim().toLowerCase();
-  const uId = String(u.id ?? u.userId ?? u.uniqueId ?? '').trim();
-  if (uid && em) return uId === uid && (!uEmail || uEmail === em);
-  if (uid) return uId === uid;
-  return Boolean(uEmail && em && uEmail === em);
-});
+    if (!u || typeof u !== 'object') return false;
+    const uEmail = String(u.email || '').trim().toLowerCase();
+    const uId = String(u.id ?? u.userId ?? u.uniqueId ?? '').trim();
+    if (uid) return uId === uid;
+    return Boolean(uEmail && em && uEmail === em);
+  });
+
+  const isAdminShared =
+    uid === '120500578' ||
+    (!uid && em === 'firewingbsl@gmail.com');
+
+  if (!matchedUser && !isAdminShared) {
+    if (err) err.textContent = `User not found (loaded: ${users.length})`;
+    return;
+  }
+
+  if (err) err.textContent = '';
+
+  const resolvedId = String(matchedUser?.id ?? matchedUser?.userId ?? uid ?? '120500578').trim();
+  const resolvedName =
+    matchedUser?.name ||
+    matchedUser?.fullName ||
+    (resolvedId === '120500578' ? 'HC/FIRE RAHUL KUMAR' : resolvedId);
+  const resolvedRole = String(
+    matchedUser?.role || (resolvedId === '120500578' ? 'ADMIN' : 'USER')
+  ).toUpperCase();
+
+  AUTH.loggedIn = true;
+  AUTH.email = em || String(DEFAULT_EMAIL || 'firewingbsl@gmail.com').toLowerCase();
+  AUTH.userId = resolvedId;
+  AUTH.userName = resolvedName;
+  AUTH.name = resolvedName;
+  AUTH.role = resolvedRole;
+  AUTH.currentUser = {
+    ...(matchedUser && typeof matchedUser === 'object' ? matchedUser : {}),
+    id: resolvedId,
+    userId: resolvedId,
+    email: AUTH.email,
+    name: resolvedName,
+    role: resolvedRole
+  };
+
+  saveAuth();
+  if (typeof applyRoleUI === 'function') applyRoleUI(resolvedRole);
+  if (typeof applyLoggedInUserToCheckBy === 'function') applyLoggedInUserToCheckBy();
+
+  document.getElementById('loginScreen')?.classList.add('hidden');
+  if (typeof openPinScreen === 'function') openPinScreen();
+}
 
   const isAdminShared = em === 'firewingbsl@gmail.com' && (!uid || uid === '120500578');
 
