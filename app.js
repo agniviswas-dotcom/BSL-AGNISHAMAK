@@ -131,9 +131,12 @@ async function handleLogin() {
   AUTH.userName = resolvedName;
   AUTH.name = resolvedName;
   AUTH.currentUser = matchedUser || { email: em, userId: AUTH.userId, name: resolvedName };
-
-  saveAuth();
-  applyLoggedInUserToCheckBy();
+const resolvedRole = String(matchedUser?.role || (isAdminShared ? 'ADMIN' : 'USER')).toUpperCase();
+AUTH.role = resolvedRole;
+if (AUTH.currentUser) AUTH.currentUser.role = resolvedRole;
+saveAuth();
+if (typeof applyRoleUI === 'function') applyRoleUI(resolvedRole);
+   applyLoggedInUserToCheckBy();
   document.getElementById('loginScreen')?.classList.add('hidden');
   openPinScreen();
 }
