@@ -88,12 +88,50 @@ function loadAuth() {
   if (!AUTH) AUTH = { loggedIn: false, email: DEFAULT_EMAIL, pin: DEFAULT_PIN, cloudUrl: '' };
 }
 function saveAuth() { try { localStorage.setItem(STORAGE_AUTH_KEY, JSON.stringify(AUTH)); } catch (e) {} }
-function handleLogin() {
+async function handleLogin() {
   const em = (document.getElementById('loginEmail')?.value || '').trim().toLowerCase();
+  const uid = (document.getElementById('loginUserId')?.value || document.getElementById('loginUniqueId')?.value || '').trim();
   const cu = (document.getElementById('loginCloudUrl')?.value || '').trim();
-  if (!em) { const err = document.getElementById('loginErr'); if (err) err.textContent = 'User ID enter karein!'; return; }
-  AUTH.loggedIn = true; AUTH.email = em; if (cu) AUTH.cloudUrl = cu;
+  const err = document.getElementById('loginErr');
+
+  if (!em) {
+    if (err) err.textContent = 'User ID enter karein!';
+    return;
+  }
+
+  if (cu) AUTH.cloudUrl = cu;
+  const users = await fetchUsersFromCloud();
+
+  // Admin shared login bypass (agar pehle se configured ho) + cloud/local registry match
+  const matchedUser = users.find(u => {
+    const uEmail = String(u?.email || '').trim().toLowerCase();
+    const uId = String(u?.userId || u?.uniqueId || u?.id || '').trim();
+    if (uid) return uId === uid && (!uEmail || uEmail === em);
+    return uEmail === em || uId.toLowerCase() === em;
+  });
+
+  const isAdminShared = em === 'firewingbsl@gmail.com' && (!uid || uid === '120500578');
+
+  if (!matchedUser && !isAdminShared) {
+    if (err) err.textContent = 'User not found';
+    return;
+  }
+
+  if (err) err.textContent = '';
+  const resolvedName =
+    matchedUser?.name ||
+    matchedUser?.fullName ||
+    (isAdminShared ? 'HC/FIRE RAHUL KUMAR' : (uid || em));
+
+  AUTH.loggedIn = true;
+  AUTH.email = em;
+  AUTH.userId = uid || matchedUser?.userId || matchedUser?.uniqueId || '';
+  AUTH.userName = resolvedName;
+  AUTH.name = resolvedName;
+  AUTH.currentUser = matchedUser || { email: em, userId: AUTH.userId, name: resolvedName };
+
   saveAuth();
+  applyLoggedInUserToCheckBy();
   document.getElementById('loginScreen')?.classList.add('hidden');
   openPinScreen();
 }
