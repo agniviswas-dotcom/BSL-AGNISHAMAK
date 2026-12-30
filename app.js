@@ -198,6 +198,7 @@ function pinPress(d) {
       }
     }, 90);
   }
+} 
 function pinBack() { pinBuffer = pinBuffer.slice(0, -1); updatePinDots(); }
 function pinClear() { pinBuffer = ''; updatePinDots(); }
 function updatePinDots() {
