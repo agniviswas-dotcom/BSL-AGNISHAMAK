@@ -104,11 +104,13 @@ async function handleLogin() {
 
   // Admin shared login bypass (agar pehle se configured ho) + cloud/local registry match
   const matchedUser = users.find(u => {
-    const uEmail = String(u?.email || '').trim().toLowerCase();
-    const uId = String(u?.userId || u?.uniqueId || u?.id || '').trim();
-    if (uid) return uId === uid && (!uEmail || uEmail === em);
-    return uEmail === em || uId.toLowerCase() === em;
-  });
+  if (!u || typeof u !== 'object') return false;
+  const uEmail = String(u.email || '').trim().toLowerCase();
+  const uId = String(u.id ?? u.userId ?? u.uniqueId ?? '').trim();
+  if (uid && em) return uId === uid && (!uEmail || uEmail === em);
+  if (uid) return uId === uid;
+  return Boolean(uEmail && em && uEmail === em);
+});
 
   const isAdminShared = em === 'firewingbsl@gmail.com' && (!uid || uid === '120500578');
 
