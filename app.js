@@ -1874,11 +1874,95 @@ window.syncDeletedExtinguisherState = syncDeletedExtinguisherState;
     finally { pullInFlight = false; }
   };
 
-  setInterval(() => {
-    if (document.visibilityState === 'visible') window.pullLiveCloudUpdates(true);
-  }, 20000);
+(function() {
+  const RTDB_BASE = (
+    (typeof window !== 'undefined' && window.RTDB_BASE_URL) ||
+    'https://bsl-agnishamak-default-rtdb.firebaseio.com'
+  ).replace(/\/+$/, '');
 
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') window.pullLiveCloudUpdates(true);
-  });
+  function findRowIndex(extNo) {
+    const target = String(extNo || '').trim();
+    if (!target || !Array.isArray(window.EXT_DB)) return -1;
+    return window.EXT_DB.findIndex(r => Array.isArray(r) && String(r[1] || '').trim() === target);
+  }
+
+  function getLogsRef() {
+    if (typeof CHECK_LOGS !== 'undefined' && CHECK_LOGS && typeof CHECK_LOGS === 'object') {
+      return CHECK_LOGS;
+    }
+    return null;
+  }
+
+  window.patchExtinguisherRecord = async function(extNo, rowIndex) {
+    const key = String(extNo || '').trim();
+    if (!key) return;
+    const idx = (typeof rowIndex === 'number' && rowIndex >= 0) ? rowIndex : findRowIndex(key);
+    const nowIso = new Date().toISOString();
+    const patch = { updatedAt: nowIso };
+
+    if (idx >= 0 && Array.isArray(window.EXT_DB) && window.EXT_DB[idx]) {
+      patch[`data/${idx}`] = window.EXT_DB[idx];
+    }
+
+    const logsRef = getLogsRef();
+    if (logsRef && Array.isArray(logsRef[key]) && logsRef[key].length > 0) {
+      patch[`logs/${key}`] = logsRef[key];
+    }
+
+    try {
+      localStorage.setItem('bsl_ext_cloud_updated_at', nowIso);
+      await fetch(`${RTDB_BASE}/extinguisher.json`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch)
+      });
+    } catch (e) {}
+  };
+
+  let pullBusy = false;
+  window.pullLiveCloudUpdates = async function(forceRender = true) {
+    if (pullBusy || !navigator.onLine) return;
+    pullBusy = true;
+    try {
+      const res = await fetch(`${RTDB_BASE}/extinguisher.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) return;
+      const cloud = await res.json();
+      if (!cloud || typeof cloud !== 'object') return;
+
+      const localMs = Date.parse(localStorage.getItem('bsl_ext_cloud_updated_at') || '') || 0;
+      const cloudMs = Date.parse(String(cloud.updatedAt || '')) || 0;
+      if (cloudMs && localMs && cloudMs <= localMs) return;
+
+      let changed = false;
+      if (Array.isArray(cloud.data) && Array.isArray(window.EXT_DB) && cloud.data.length === window.EXT_DB.length) {
+        window.EXT_DB = cloud.data;
+        if (typeof saveDB === 'function') saveDB(false);
+        changed = true;
+      }
+
+      const logsRef = getLogsRef();
+      if (logsRef && cloud.logs && typeof cloud.logs === 'object') {
+        Object.keys(cloud.logs).forEach(k => {
+          if (Array.isArray(cloud.logs[k]) && cloud.logs[k].length > 0) {
+            logsRef[k] = cloud.logs[k];
+            changed = true;
+          }
+        });
+      }
+
+      if (cloud.updatedAt) localStorage.setItem('bsl_ext_cloud_updated_at', String(cloud.updatedAt));
+      if (changed && forceRender && typeof renderAll === 'function') renderAll();
+    } catch (e) {}
+    finally { pullBusy = false; }
+  };
+
+  if (!window.__bslLiveSyncTimer) {
+    window.__bslLiveSyncTimer = setInterval(() => {
+      if (document.visibilityState === 'visible') window.pullLiveCloudUpdates(true);
+    }, 15000);
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') window.pullLiveCloudUpdates(true);
+    });
+  }
 })();
