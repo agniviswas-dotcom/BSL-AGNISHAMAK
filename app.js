@@ -1549,7 +1549,7 @@ AUTH.loggedIn = true;
     }
   }
 
-  document.addEventListener('click', function(ev) {
+  document.addEventListener('click', async function(ev) {
     var btn = ev.target && ev.target.closest ? ev.target.closest(
       '#firstLoginBtn, #resetDeviceLoginBtn, #pinKeypad button, #topbarLockBtn, #settingsLockBtn, #settingsLogoutBtn, ' +
       '#addUserBtn, #transferAdminBtn, #lockCloudUrlBtn, #unlockCloudUrlBtn, #syncCloudNowBtn, #fetchCloudNowBtn, [data-rm-user]'
@@ -1565,7 +1565,34 @@ AUTH.loggedIn = true;
       var pw = (document.getElementById('loginPassword')?.value || '').trim();
       var err = document.getElementById('pinErr');
       if (em !== REQ_EMAIL) { if (err) err.textContent = 'Invalid ID'; return; }
-      var user = loadUsers().find(function(u){ return u.id === uid; });
+      var rtdbBase = (
+      (typeof window !== 'undefined' && window.RTDB_BASE_URL) ||
+      'https://bsl-agnishamak-default-rtdb.firebaseio.com'
+    ).replace(/\/+$/, '');
+
+    try {
+      var resPair = await Promise.all([
+        fetch(rtdbBase + '/users.json?t=' + Date.now(), { cache: 'no-store' }).then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; }),
+        fetch(rtdbBase + '/extinguisher.json?t=' + Date.now(), { cache: 'no-store' }).then(function(r) { return r.ok ? r.json() : null; }).catch(function() { return null; })
+      ]);
+      var uRes = resPair[0], eRes = resPair[1];
+      var cloudUsers = Array.isArray(uRes && uRes.users) ? uRes.users
+        : Array.isArray(uRes) ? uRes
+        : Array.isArray(eRes && eRes.users) ? eRes.users : [];
+
+      if (cloudUsers.length) {
+        var uKey = 'bsl_ext_users_v82';
+        var localUsers = JSON.parse(localStorage.getItem(uKey) || '[]');
+        var merged = new Map();
+        (Array.isArray(localUsers) ? localUsers : []).concat(cloudUsers).forEach(function(u) {
+          if (!u || !u.id) return;
+          var id = String(u.id).trim().toUpperCase();
+          merged.set(id, Object.assign({}, u, { id: id, role: id === '120500578' ? 'ADMIN' : (u.role || 'USER') }));
+        });
+        localStorage.setItem(uKey, JSON.stringify(Array.from(merged.values())));
+      }
+    } catch (e) {}
+       var user = loadUsers().find(function(u){ return u.id === uid; });
       if (!user) {
         if (isAdminId(uid)) {
           user = normalizeUser({ id: uid, name: 'HC/FIRE RAHUL KUMAR', pin: '2026', pass: getStoredPassword(), role: 'ADMIN' });
