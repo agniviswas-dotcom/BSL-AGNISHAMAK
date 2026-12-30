@@ -1887,6 +1887,9 @@ window.syncDeletedExtinguisherState = syncDeletedExtinguisherState;
   }
 
   function getLogsRef() {
+    if (typeof window.CHECK_LOGS !== 'undefined' && window.CHECK_LOGS && typeof window.CHECK_LOGS === 'object') {
+      return window.CHECK_LOGS;
+    }
     if (typeof CHECK_LOGS !== 'undefined' && CHECK_LOGS && typeof CHECK_LOGS === 'object') {
       return CHECK_LOGS;
     }
@@ -1896,12 +1899,13 @@ window.syncDeletedExtinguisherState = syncDeletedExtinguisherState;
   window.patchExtinguisherRecord = async function(extNo, rowIndex) {
     const key = String(extNo || '').trim();
     if (!key) return;
+    const db = Array.isArray(window.EXT_DB) ? window.EXT_DB : (typeof EXT_DB !== 'undefined' ? EXT_DB : null);
     const idx = (typeof rowIndex === 'number' && rowIndex >= 0) ? rowIndex : findRowIndex(key);
     const nowIso = new Date().toISOString();
     const patch = { updatedAt: nowIso };
 
-    if (idx >= 0 && Array.isArray(window.EXT_DB) && window.EXT_DB[idx]) {
-      patch[`data/${idx}`] = window.EXT_DB[idx];
+    if (idx >= 0 && Array.isArray(db) && db[idx]) {
+      patch[`data/${idx}`] = db[idx];
     }
 
     const logsRef = getLogsRef();
@@ -1934,20 +1938,26 @@ window.syncDeletedExtinguisherState = syncDeletedExtinguisherState;
       if (cloudMs && localMs && cloudMs <= localMs) return;
 
       let changed = false;
-      if (Array.isArray(cloud.data) && Array.isArray(window.EXT_DB) && cloud.data.length === window.EXT_DB.length) {
+      if (Array.isArray(cloud.data) && cloud.data.length > 0) {
         window.EXT_DB = cloud.data;
+        if (typeof EXT_DB !== 'undefined') {
+          try { EXT_DB.length = 0; EXT_DB.push(...cloud.data); } catch (_) {}
+        }
         if (typeof saveDB === 'function') saveDB(false);
         changed = true;
       }
 
       const logsRef = getLogsRef();
-      if (logsRef && cloud.logs && typeof cloud.logs === 'object') {
+      if (cloud.logs && typeof cloud.logs === 'object') {
+        const nextLogs = logsRef ? Object.assign({}, logsRef) : {};
         Object.keys(cloud.logs).forEach(k => {
           if (Array.isArray(cloud.logs[k]) && cloud.logs[k].length > 0) {
-            logsRef[k] = cloud.logs[k];
+            nextLogs[k] = cloud.logs[k];
+            if (logsRef) logsRef[k] = cloud.logs[k];
             changed = true;
           }
         });
+        localStorage.setItem('bsl_ext_logs_v2', JSON.stringify(nextLogs));
       }
 
       if (cloud.updatedAt) localStorage.setItem('bsl_ext_cloud_updated_at', String(cloud.updatedAt));
