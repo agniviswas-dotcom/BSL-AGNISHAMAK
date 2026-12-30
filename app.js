@@ -1411,7 +1411,7 @@ AUTH.loggedIn = true;
     }
     currentScanPhoto = '';
     queueOutbox({ type: 'scan', num: num, chkDate: chkDate });
-    savedDB(false);
+    saveDB(false);
   renderAll();
   if (typeof clearScanForm === 'function') clearScanForm();
   applyIdentityUI(sess);
