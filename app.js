@@ -174,35 +174,6 @@ async function handleLogin() {
   document.getElementById('loginScreen')?.classList.add('hidden');
   if (typeof openPinScreen === 'function') openPinScreen();
 }
-
-  const isAdminShared = em === 'firewingbsl@gmail.com' && (!uid || uid === '120500578');
-
-  if (!matchedUser && !isAdminShared) {
-    if (err) err.textContent = 'User not found';
-    return;
-  }
-
-  if (err) err.textContent = '';
-  const resolvedName =
-    matchedUser?.name ||
-    matchedUser?.fullName ||
-    (isAdminShared ? 'HC/FIRE RAHUL KUMAR' : (uid || em));
-
-  AUTH.loggedIn = true;
-  AUTH.email = em;
-  AUTH.userId = uid || matchedUser?.userId || matchedUser?.uniqueId || '';
-  AUTH.userName = resolvedName;
-  AUTH.name = resolvedName;
-  AUTH.currentUser = matchedUser || { email: em, userId: AUTH.userId, name: resolvedName };
-const resolvedRole = String(matchedUser?.role || (isAdminShared ? 'ADMIN' : 'USER')).toUpperCase();
-AUTH.role = resolvedRole;
-if (AUTH.currentUser) AUTH.currentUser.role = resolvedRole;
-saveAuth();
-if (typeof applyRoleUI === 'function') applyRoleUI(resolvedRole);
-   applyLoggedInUserToCheckBy();
-  document.getElementById('loginScreen')?.classList.add('hidden');
-  openPinScreen();
-}
 function openPinScreen() {
   pinBuffer = ''; updatePinDots();
   const err = document.getElementById('pinErr'); if (err) err.textContent = '';
