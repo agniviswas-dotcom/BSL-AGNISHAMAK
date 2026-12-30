@@ -193,10 +193,8 @@ function pinPress(d) {
       } else {
         const err = document.getElementById('pinErr'); if (err) err.textContent = 'Galat PIN! (Default: 2026)';
         pinBuffer = ''; updatePinDots();
-      }
-    }, 90);
+          }, 90);
   }
-}
 function pinBack() { pinBuffer = pinBuffer.slice(0, -1); updatePinDots(); }
 function pinClear() { pinBuffer = ''; updatePinDots(); }
 function updatePinDots() {
