@@ -191,9 +191,12 @@ function pinPress(d) {
         toast('Welcome to BSL Fire Extinguisher App!');
         if (AUTH.cloudUrl) fetchFromCloud(false);
       } else {
-        const err = document.getElementById('pinErr'); if (err) err.textContent = 'Galat PIN! (Default: 2026)';
-        pinBuffer = ''; updatePinDots();
-          }, 90);
+        const err = document.getElementById('pinErr');
+        if (err) err.textContent = 'Galat PIN! (Default: 2026)';
+        pinBuffer = '';
+        updatePinDots();
+      }
+    }, 90);
   }
 function pinBack() { pinBuffer = pinBuffer.slice(0, -1); updatePinDots(); }
 function pinClear() { pinBuffer = ''; updatePinDots(); }
