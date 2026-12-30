@@ -1688,7 +1688,7 @@ AUTH.loggedIn = true;
   });
 })();
 
-// === v14.0 SW SYNC & PERIODIC SYNC HOOK ===
+// --- v14.8 SW SYNC & PERIODIC SYNC HOOK ---
 (function() {
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.addEventListener('message', function(ev) {
@@ -1697,8 +1697,16 @@ AUTH.loggedIn = true;
       }
     });
     navigator.serviceWorker.ready.then(function(reg) {
-      try { if (reg.sync && reg.sync.register) reg.sync.register('bsl-agnishamak-sync').catch(function(){}); } catch (e) {}
-      try { if (reg.periodicSync && reg.periodicSync.register) reg.periodicSync.register('bsl-agnishamak-periodic', { minInterval: 60000 }).catch(function(){}); } catch (e) {}
-    }).catch(function(){});
+      try {
+        if (reg.sync && reg.sync.register) {
+          reg.sync.register('bsl-agnishamak-sync').catch(function() {});
+        }
+      } catch (e) {}
+      try {
+        if (reg.periodicSync && reg.periodicSync.register) {
+          reg.periodicSync.register('bsl-agnishamak-periodic', { minInterval: 60000 }).catch(function() {});
+        }
+      } catch (e) {}
+    }).catch(function() {});
   }
 })();
