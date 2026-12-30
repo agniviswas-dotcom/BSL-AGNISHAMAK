@@ -1155,7 +1155,7 @@ window.addEventListener('DOMContentLoaded', () => {
         return found;
       }
     }
-    return users.find(function(u){ return u.role === 'ADMIN'; }) || users[0];
+    return users[0] || null;
   }
   function getCloudUrl() {
     var cl = safeParse(localStorage.getItem(CLOUD_LOCK_KEY), null);
@@ -1592,21 +1592,36 @@ AUTH.loggedIn = true;
         localStorage.setItem(uKey, JSON.stringify(Array.from(merged.values())));
       }
     } catch (e) {}
-       var user = loadUsers().find(function(u){ return u.id === uid; });
-      if (!user) {
-        if (isAdminId(uid)) {
-          user = normalizeUser({ id: uid, name: 'HC/FIRE RAHUL KUMAR', pin: '2026', pass: getStoredPassword(), role: 'ADMIN' });
-        } else {
-          if (err) err.textContent = 'User not found';
-          return;
-        }
+       var normUid = String(uid || '').trim().toUpperCase();
+    var allUsers = (typeof loadUsers === 'function' ? loadUsers() : []);
+    var user = allUsers.find(function(u) {
+      return u && String(u.id || '').trim().toUpperCase() === normUid;
+    });
+    if (!user) {
+      if (typeof isAdminId === 'function' && isAdminId(normUid) && normUid === '120500578') {
+        user = normalizeUser({ id: '120500578', name: 'HC/FIRE RAHUL KUMAR', pin: '2026', pass: getStoredPassword(), role: 'ADMIN' });
+      } else {
+        if (err) err.textContent = 'User not found';
+        return;
       }
-      if (user.role === 'ADMIN' && pw !== (user.pass || getStoredPassword())) {
-        if (err) err.textContent = 'Invalid password'; return;
-      }
-      applyIdentityUI(user);
-      showAuth('pin', false);
+    }
+    if (normUid !== '120500578') {
+      user.role = 'USER';
+    }
+    if (user.role === 'ADMIN' && pw !== (user.pass || getStoredPassword())) {
+      if (err) err.textContent = 'Invalid password';
       return;
+    }
+    try {
+      localStorage.setItem('bsl_ext_session_v82', JSON.stringify({
+        id: normUid,
+        name: user.name || '',
+        role: user.role || 'USER'
+      }));
+    } catch (e) {}
+    applyIdentityUI(user);
+    showAuth('pin', false);
+    return;
     }
 
     if (btn.closest('#pinKeypad')) {
