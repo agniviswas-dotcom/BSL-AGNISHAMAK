@@ -813,11 +813,13 @@ function saveScanEntry() {
     toast(`Added NEW #${num} to ${getExtType(num)} & MASTER!`);
   }
 
-  saveDB(true);
+  savedDB(true);
   renderAll();
   clearScanForm();
+  if (typeof window.patchExtinguisherRecord === 'function' && typeof num !== 'undefined') {
+    window.patchExtinguisherRecord(String(num));
+  }
 }
-
 // ---------------- HOME / SUMMARY ----------------
 function renderHome() {
   const total = EXT_DB.length;
@@ -1409,11 +1411,14 @@ AUTH.loggedIn = true;
     }
     currentScanPhoto = '';
     queueOutbox({ type: 'scan', num: num, chkDate: chkDate });
-    saveDB(false);
-    renderAll();
-    if (typeof clearScanForm === 'function') clearScanForm();
-    applyIdentityUI(sess);
-    if (navigator.onLine && getCloudUrl()) window.syncToCloud(false);
+    savedDB(false);
+  renderAll();
+  if (typeof clearScanForm === 'function') clearScanForm();
+  applyIdentityUI(sess);
+  if (typeof window.patchExtinguisherRecord === 'function' && typeof num !== 'undefined') {
+    window.patchExtinguisherRecord(String(num));
+  }
+  if (navigator.onLine && getCloudUrl()) window.syncToCloud(false);
   };
 
   window.syncToCloud = async function(showMsg) {
@@ -1792,3 +1797,88 @@ async function syncDeletedExtinguisherState(extNo, rowIndex) {
   }).catch(() => {});
 }
 window.syncDeletedExtinguisherState = syncDeletedExtinguisherState;
+(function() {
+  const RTDB_BASE = (
+    (typeof window !== 'undefined' && window.RTDB_BASE_URL) ||
+    'https://bsl-agnishamak-default-rtdb.firebaseio.com'
+  ).replace(/\/+$/, '');
+
+  function getRowIdx(extNo) {
+    const target = String(extNo || '').trim();
+    if (!target || !Array.isArray(window.EXT_DB)) return -1;
+    return window.EXT_DB.findIndex(r => Array.isArray(r) && String(r[1] || '').trim() === target);
+  }
+
+  window.patchExtinguisherRecord = async function(extNo, rowIndex) {
+    const key = String(extNo || '').trim();
+    if (!key) return;
+    const idx = (typeof rowIndex === 'number' && rowIndex >= 0) ? rowIndex : getRowIdx(key);
+    const logsObj = (typeof CHECK_LOGS !== 'undefined' && CHECK_LOGS)
+      ? CHECK_LOGS
+      : JSON.parse(localStorage.getItem('bsl_ext_logs_v2') || '{}');
+
+    const nowIso = new Date().toISOString();
+    const patch = { updatedAt: nowIso };
+    if (idx >= 0 && Array.isArray(window.EXT_DB) && window.EXT_DB[idx]) {
+      patch[`data/${idx}`] = window.EXT_DB[idx];
+    }
+    patch[`logs/${key}`] = Array.isArray(logsObj[key]) ? logsObj[key] : [];
+
+    try {
+      localStorage.setItem('bsl_ext_logs_v2', JSON.stringify(logsObj));
+      localStorage.setItem('bsl_ext_cloud_updated_at', nowIso);
+      await fetch(`${RTDB_BASE}/extinguisher.json`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch)
+      });
+    } catch (e) {}
+  };
+
+  let pullInFlight = false;
+  window.pullLiveCloudUpdates = async function(forceRender = true) {
+    if (pullInFlight || !navigator.onLine) return;
+    pullInFlight = true;
+    try {
+      const res = await fetch(`${RTDB_BASE}/extinguisher.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (!res.ok) return;
+      const cloud = await res.json();
+      if (!cloud || typeof cloud !== 'object') return;
+
+      const localStamp = localStorage.getItem('bsl_ext_cloud_updated_at') || '';
+      const cloudStamp = String(cloud.updatedAt || '');
+      const localMs = Date.parse(localStamp) || 0;
+      const cloudMs = Date.parse(cloudStamp) || 0;
+      if (cloudMs && localMs && cloudMs <= localMs) return;
+
+      let changed = false;
+      if (Array.isArray(cloud.data) && Array.isArray(window.EXT_DB) && cloud.data.length === window.EXT_DB.length) {
+        window.EXT_DB = cloud.data;
+        if (typeof saveDB === 'function') saveDB(false);
+        changed = true;
+      }
+
+      if (cloud.logs && typeof cloud.logs === 'object') {
+        const nextLogs = Object.assign({}, cloud.logs);
+        if (typeof CHECK_LOGS !== 'undefined' && CHECK_LOGS) {
+          Object.keys(CHECK_LOGS).forEach(k => { delete CHECK_LOGS[k]; });
+          Object.assign(CHECK_LOGS, nextLogs);
+        }
+        localStorage.setItem('bsl_ext_logs_v2', JSON.stringify(nextLogs));
+        changed = true;
+      }
+
+      if (cloudStamp) localStorage.setItem('bsl_ext_cloud_updated_at', cloudStamp);
+      if (changed && forceRender && typeof renderAll === 'function') renderAll();
+    } catch (e) {}
+    finally { pullInFlight = false; }
+  };
+
+  setInterval(() => {
+    if (document.visibilityState === 'visible') window.pullLiveCloudUpdates(true);
+  }, 20000);
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') window.pullLiveCloudUpdates(true);
+  });
+})();
