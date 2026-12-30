@@ -184,6 +184,88 @@ function resetToExcelData() {
 }
 
 // ---------------- CLOUD SYNC (PC <-> MOBILE REAL-TIME) ----------------
+function getFirebaseBaseUrl() {
+  const raw = (AUTH.cloudUrl || 'https://bsl-agnishamak-default-rtdb.firebaseio.com/extinguisher.json').trim();
+  return raw.replace(/\/extinguisher\.json.*$/i, '').replace(/\/+$/, '');
+}
+
+function getLocalUsersRegistry() {
+  try {
+    const raw = localStorage.getItem('bsl_users_v1');
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalUsersRegistry(usersList) {
+  if (!Array.isArray(usersList)) return;
+  try {
+    localStorage.setItem('bsl_users_v1', JSON.stringify(usersList));
+  } catch {}
+}
+
+async function syncUsersToCloud(usersList) {
+  const base = getFirebaseBaseUrl();
+  if (!base) return;
+  const list = Array.isArray(usersList) && usersList.length ? usersList : getLocalUsersRegistry();
+  saveLocalUsersRegistry(list);
+  try {
+    await fetch(`${base}/users.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ updatedAt: new Date().toISOString(), users: list })
+    });
+  } catch (e) {
+    console.warn('Users cloud sync failed:', e);
+  }
+}
+
+async function fetchUsersFromCloud() {
+  const base = getFirebaseBaseUrl();
+  const localUsers = getLocalUsersRegistry();
+  if (!base) return localUsers;
+  try {
+    const res = await fetch(`${base}/users.json?_t=` + Date.now());
+    if (!res.ok) return localUsers;
+    const data = await res.json();
+    const cloudUsers = Array.isArray(data?.users) ? data.users : [];
+    if (!cloudUsers.length) return localUsers;
+
+    const mergedMap = new Map();
+    [...localUsers, ...cloudUsers].forEach(u => {
+      if (!u) return;
+      const key = String(u.userId || u.uniqueId || u.id || u.email || '').trim().toLowerCase();
+      if (key) mergedMap.set(key, { ...(mergedMap.get(key) || {}), ...u });
+    });
+    const merged = Array.from(mergedMap.values());
+    saveLocalUsersRegistry(merged);
+    if (Array.isArray(AUTH.users)) AUTH.users = merged;
+    return merged;
+  } catch {
+    return localUsers;
+  }
+}
+
+function applyLoggedInUserToCheckBy() {
+  const activeName = (
+    AUTH?.currentUser?.name ||
+    AUTH?.userName ||
+    AUTH?.name ||
+    localStorage.getItem('bsl_active_user_name') ||
+    ''
+  ).trim();
+  if (!activeName) return;
+  try { localStorage.setItem('bsl_active_user_name', activeName); } catch {}
+
+  const cb = document.getElementById('sCheckedBy') || document.getElementById('checkBy');
+  if (cb) {
+    cb.value = activeName;
+    cb.readOnly = true;
+  }
+}
+
 async function syncToCloud(showMsg) {
   const url = (AUTH.cloudUrl || '').trim();
   if (!url) { if (showMsg) toast('Pehle Settings me Firebase URL save karein!'); return; }
@@ -195,6 +277,7 @@ async function syncToCloud(showMsg) {
       body: JSON.stringify({ updatedAt: new Date().toISOString(), count: EXT_DB.length, data: EXT_DB, logs: CHECK_LOGS })
     });
     if (res.ok) {
+      await syncUsersToCloud(AUTH.users || getLocalUsersRegistry());
       if (pill) pill.textContent = '☁️ Synced';
       const box = document.getElementById('syncStatusBox');
       if (box) box.textContent = `Synced ${EXT_DB.length} extinguishers & logs (${new Date().toLocaleTimeString('en-IN')}).`;
@@ -205,21 +288,24 @@ async function syncToCloud(showMsg) {
     if (showMsg) toast('Sync failed: ' + err.message);
   }
 }
+
 async function fetchFromCloud(showMsg) {
   const url = (AUTH.cloudUrl || '').trim();
   if (!url) { if (showMsg) toast('Pehle Firebase URL save karein!'); return; }
   try {
+    await fetchUsersFromCloud();
     const res = await fetch(url + (url.includes('?') ? '&' : '?') + '_t=' + Date.now());
     const json = await res.json();
     if (json && Array.isArray(json.data) && json.data.length) {
       EXT_DB = json.data;
       if (json.logs && typeof json.logs === 'object') CHECK_LOGS = json.logs;
-      saveDB(false); renderAll();
+      saveDB(false); renderAll(); applyLoggedInUserToCheckBy();
       const pill = document.getElementById('syncStatusPill'); if (pill) pill.textContent = '☁️ Synced';
       if (showMsg) toast(`Cloud se ${EXT_DB.length} records fetch ho gaye!`);
     } else if (showMsg) toast('Cloud par koi data nahi mila.');
   } catch (err) { if (showMsg) toast('Fetch failed: ' + err.message); }
 }
+
 function saveCloudUrlAndSync() {
   AUTH.cloudUrl = (document.getElementById('settingsCloudUrl')?.value || '').trim();
   saveAuth(); syncToCloud(true);
