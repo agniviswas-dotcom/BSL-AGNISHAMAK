@@ -1874,106 +1874,106 @@ window.syncDeletedExtinguisherState = syncDeletedExtinguisherState;
     finally { pullInFlight = false; }
   };
 
-(function() {
-  const RTDB_BASE = (
-    (typeof window !== 'undefined' && window.RTDB_BASE_URL) ||
-    'https://bsl-agnishamak-default-rtdb.firebaseio.com'
-  ).replace(/\/+$/, '');
+  (function() {
+    const RTDB_BASE = (
+      (typeof window !== 'undefined' && window.RTDB_BASE_URL) ||
+      'https://bsl-agnishamak-default-rtdb.firebaseio.com'
+    ).replace(/\/+$/, '');
 
-  function findRowIndex(extNo) {
-    const target = String(extNo || '').trim();
-    const db = Array.isArray(window.EXT_DB) ? window.EXT_DB : (typeof EXT_DB !== 'undefined' ? EXT_DB : null);
-    if (!target || !Array.isArray(db)) return -1;
-    return db.findIndex(r => Array.isArray(r) && String(r[1] || '').trim() === target);
-  }
-
-  function getLogsRef() {
-    if (typeof window.CHECK_LOGS !== 'undefined' && window.CHECK_LOGS && typeof window.CHECK_LOGS === 'object') {
-      return window.CHECK_LOGS;
-    }
-    if (typeof CHECK_LOGS !== 'undefined' && CHECK_LOGS && typeof CHECK_LOGS === 'object') {
-      return CHECK_LOGS;
-    }
-    return null;
-  }
-
-  window.patchExtinguisherRecord = async function(extNo, rowIndex) {
-    const key = String(extNo || '').trim();
-    if (!key) return;
-    const db = Array.isArray(window.EXT_DB) ? window.EXT_DB : (typeof EXT_DB !== 'undefined' ? EXT_DB : null);
-    const idx = (typeof rowIndex === 'number' && rowIndex >= 0) ? rowIndex : findRowIndex(key);
-    const nowIso = new Date().toISOString();
-    const patch = { updatedAt: nowIso };
-
-    if (idx >= 0 && Array.isArray(db) && db[idx]) {
-      patch[`data/${idx}`] = db[idx];
+    function findRowIndex(extNo) {
+      const target = String(extNo || '').trim();
+      const db = Array.isArray(window.EXT_DB) ? window.EXT_DB : (typeof EXT_DB !== 'undefined' ? EXT_DB : null);
+      if (!target || !Array.isArray(db)) return -1;
+      return db.findIndex(r => Array.isArray(r) && String(r[1] || '').trim() === target);
     }
 
-    const logsRef = getLogsRef();
-    if (logsRef && Array.isArray(logsRef[key]) && logsRef[key].length > 0) {
-      patch[`logs/${key}`] = logsRef[key];
+    function getLogsRef() {
+      if (typeof window.CHECK_LOGS !== 'undefined' && window.CHECK_LOGS && typeof window.CHECK_LOGS === 'object') {
+        return window.CHECK_LOGS;
+      }
+      if (typeof CHECK_LOGS !== 'undefined' && CHECK_LOGS && typeof CHECK_LOGS === 'object') {
+        return CHECK_LOGS;
+      }
+      return null;
     }
 
-    try {
-      localStorage.setItem('bsl_ext_cloud_updated_at', nowIso);
-      await fetch(`${RTDB_BASE}/extinguisher.json`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(patch)
-      });
-    } catch (e) {}
-  };
+    window.patchExtinguisherRecord = async function(extNo, rowIndex) {
+      const key = String(extNo || '').trim();
+      if (!key) return;
+      const db = Array.isArray(window.EXT_DB) ? window.EXT_DB : (typeof EXT_DB !== 'undefined' ? EXT_DB : null);
+      const idx = (typeof rowIndex === 'number' && rowIndex >= 0) ? rowIndex : findRowIndex(key);
+      const nowIso = new Date().toISOString();
+      const patch = { updatedAt: nowIso };
 
-  let pullBusy = false;
-  window.pullLiveCloudUpdates = async function(forceRender = true) {
-    if (pullBusy || !navigator.onLine) return;
-    pullBusy = true;
-    try {
-      const res = await fetch(`${RTDB_BASE}/extinguisher.json?t=${Date.now()}`, { cache: 'no-store' });
-      if (!res.ok) return;
-      const cloud = await res.json();
-      if (!cloud || typeof cloud !== 'object') return;
-
-      const localMs = Date.parse(localStorage.getItem('bsl_ext_cloud_updated_at') || '') || 0;
-      const cloudMs = Date.parse(String(cloud.updatedAt || '')) || 0;
-      if (cloudMs && localMs && cloudMs <= localMs) return;
-
-      let changed = false;
-      if (Array.isArray(cloud.data) && cloud.data.length > 0) {
-        window.EXT_DB = cloud.data;
-        if (typeof EXT_DB !== 'undefined') {
-          try { EXT_DB.length = 0; EXT_DB.push(...cloud.data); } catch (_) {}
-        }
-        if (typeof saveDB === 'function') saveDB(false);
-        changed = true;
+      if (idx >= 0 && Array.isArray(db) && db[idx]) {
+        patch[`data/${idx}`] = db[idx];
       }
 
       const logsRef = getLogsRef();
-      if (cloud.logs && typeof cloud.logs === 'object') {
-        const nextLogs = logsRef ? Object.assign({}, logsRef) : {};
-        Object.keys(cloud.logs).forEach(k => {
-          if (Array.isArray(cloud.logs[k]) && cloud.logs[k].length > 0) {
-            nextLogs[k] = cloud.logs[k];
-            if (logsRef) logsRef[k] = cloud.logs[k];
-            changed = true;
-          }
-        });
-        localStorage.setItem('bsl_ext_logs_v2', JSON.stringify(nextLogs));
+      if (logsRef && Array.isArray(logsRef[key]) && logsRef[key].length > 0) {
+        patch[`logs/${key}`] = logsRef[key];
       }
 
-      if (cloud.updatedAt) localStorage.setItem('bsl_ext_cloud_updated_at', String(cloud.updatedAt));
-      if (changed && forceRender && typeof renderAll === 'function') renderAll();
-    } catch (e) {}
-    finally { pullBusy = false; }
-  };
+      try {
+        localStorage.setItem('bsl_ext_cloud_updated_at', nowIso);
+        await fetch(`${RTDB_BASE}/extinguisher.json`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(patch)
+        });
+      } catch (e) {}
+    };
 
-  if (!window.__bslLiveSyncTimer) {
-    window.__bslLiveSyncTimer = setInterval(() => {
-      if (document.visibilityState === 'visible') window.pullLiveCloudUpdates(true);
-    }, 15000);
+    let pullBusy = false;
+    window.pullLiveCloudUpdates = async function(forceRender = true) {
+      if (pullBusy || !navigator.onLine) return;
+      pullBusy = true;
+      try {
+        const res = await fetch(`${RTDB_BASE}/extinguisher.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const cloud = await res.json();
+        if (!cloud || typeof cloud !== 'object') return;
 
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') window.pullLiveCloudUpdates(true);
-    });
-  }
-})();
+        const localMs = Date.parse(localStorage.getItem('bsl_ext_cloud_updated_at') || '') || 0;
+        const cloudMs = Date.parse(String(cloud.updatedAt || '')) || 0;
+        if (cloudMs && localMs && cloudMs <= localMs) return;
+
+        let changed = false;
+        if (Array.isArray(cloud.data) && cloud.data.length > 0) {
+          window.EXT_DB = cloud.data;
+          if (typeof EXT_DB !== 'undefined') {
+            try { EXT_DB.length = 0; EXT_DB.push(...cloud.data); } catch (_) {}
+          }
+          if (typeof saveDB === 'function') saveDB(false);
+          changed = true;
+        }
+
+        const logsRef = getLogsRef();
+        if (cloud.logs && typeof cloud.logs === 'object') {
+          const nextLogs = logsRef ? Object.assign({}, logsRef) : {};
+          Object.keys(cloud.logs).forEach(k => {
+            if (Array.isArray(cloud.logs[k]) && cloud.logs[k].length > 0) {
+              nextLogs[k] = cloud.logs[k];
+              if (logsRef) logsRef[k] = cloud.logs[k];
+              changed = true;
+            }
+          });
+          localStorage.setItem('bsl_ext_logs_v2', JSON.stringify(nextLogs));
+        }
+
+        if (cloud.updatedAt) localStorage.setItem('bsl_ext_cloud_updated_at', String(cloud.updatedAt));
+        if (changed && forceRender && typeof renderAll === 'function') renderAll();
+      } catch (e) {}
+      finally { pullBusy = false; }
+    };
+
+    if (!window.__bslLiveSyncTimer) {
+      window.__bslLiveSyncTimer = setInterval(() => {
+        if (document.visibilityState === 'visible') window.pullLiveCloudUpdates(true);
+      }, 15000);
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') window.pullLiveCloudUpdates(true);
+      });
+    }
+  })();
